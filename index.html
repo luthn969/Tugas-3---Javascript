@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Manajemen Produk Toko</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        margin: 40px;
+        background: #f7f9fc;
+        color: #2c3e50;
+      }
+      h1 {
+        text-align: center;
+        color: #34495e;
+      }
+      table {
+        width: 80%;
+        margin: 20px auto;
+        border-collapse: collapse;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        background: white;
+      }
+      th,
+      td {
+        border: 1px solid #bdc3c7;
+        padding: 10px 15px;
+        text-align: center;
+      }
+      thead {
+        background-color: #3498db;
+        color: white;
+      }
+      tbody tr:nth-child(even) {
+        background-color: #ecf0f1;
+      }
+      button {
+        padding: 6px 12px;
+        margin: 3px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .hapus-btn {
+        background: #e74c3c;
+        color: white;
+      }
+      .hapus-btn:hover {
+        background: #c0392b;
+      }
+      .edit-btn {
+        background: #f39c12;
+        color: white;
+      }
+      .edit-btn:hover {
+        background: #d35400;
+      }
+      .tambah-btn,
+      .simpan-btn {
+        background: #2ecc71;
+        color: white;
+      }
+      .tambah-btn:hover,
+      .simpan-btn:hover {
+        background: #27ae60;
+      }
+      .form-container {
+        width: 80%;
+        margin: 20px auto;
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      }
+      .form-container label {
+        display: block;
+        margin: 10px 0 5px;
+        font-weight: bold;
+      }
+      .form-container input {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #bdc3c7;
+        border-radius: 6px;
+      }
+      .search-container,
+      .sort-container {
+        width: 80%;
+        margin: 20px auto;
+        text-align: right;
+      }
+      .search-container input,
+      .sort-container select {
+        padding: 8px;
+        margin-left: 10px;
+        border: 1px solid #bdc3c7;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Manajemen Produk Toko</h1>
+
+    <!-- Form Tambah/Edit Produk -->
+    <div class="form-container">
+      <h2 id="formTitle">Tambah Produk Baru</h2>
+      <input type="hidden" id="produkId" />
+      <label for="nama">Nama Produk:</label>
+      <input type="text" id="nama" placeholder="Contoh: Headset" />
+
+      <label for="harga">Harga Produk:</label>
+      <input type="number" id="harga" placeholder="Contoh: 500000" />
+
+      <label for="stok">Stok Produk:</label>
+      <input type="number" id="stok" placeholder="Contoh: 10" />
+
+      <button class="tambah-btn" id="submitBtn" onclick="handleTambahProduk()">Tambah Produk</button>
+    </div>
+
+    <!-- Pencarian & Sortir -->
+    <div class="search-container">
+      <label for="search">Cari Produk: </label>
+      <input type="text" id="search" placeholder="Ketik nama produk..." onkeyup="cariProduk()" />
+    </div>
+
+    <div class="sort-container">
+      <label for="sortBy">Urutkan berdasarkan: </label>
+      <select id="sortBy" onchange="sortProduk()">
+        <option value="">-- Pilih --</option>
+        <option value="hargaAsc">Harga (Termurah)</option>
+        <option value="hargaDesc">Harga (Termahal)</option>
+        <option value="stokAsc">Stok (Sedikit)</option>
+        <option value="stokDesc">Stok (Banyak)</option>
+      </select>
+    </div>
+
+    <!-- Tabel Produk -->
+    <table id="produkTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nama Produk</th>
+          <th>Harga</th>
+          <th>Stok</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="produkBody"></tbody>
+    </table>
+
+    <script>
+      // Array produk awal
+      let produkToko = [
+        { id: 1, nama: "Laptop", harga: 7000000, stok: 5 },
+        { id: 2, nama: "Mouse", harga: 200000, stok: 10 },
+        { id: 3, nama: "Keyboard", harga: 350000, stok: 7 },
+      ];
+
+      let hasilCari = [...produkToko];
+
+      // Tampilkan produk ke tabel
+      function tampilkanProduk(data = hasilCari) {
+        let tbody = document.getElementById("produkBody");
+        tbody.innerHTML = "";
+        data.forEach((p) => {
+          let tr = document.createElement("tr");
+          tr.innerHTML = `
+          <td>${p.id}</td>
+          <td>${p.nama}</td>
+          <td>Rp ${p.harga.toLocaleString("id-ID")}</td>
+          <td>${p.stok}</td>
+          <td>
+            <button class="edit-btn" onclick="editProduk(${p.id})">Edit</button>
+            <button class="hapus-btn" onclick="hapusProduk(${p.id})">Hapus</button>
+          </td>
+        `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Tambah produk
+      function tambahProduk(nama, harga, stok) {
+        let idBaru = produkToko.length > 0 ? produkToko[produkToko.length - 1].id + 1 : 1;
+        let produkBaru = { id: idBaru, nama: nama, harga: harga, stok: stok };
+        produkToko.push(produkBaru);
+        hasilCari = [...produkToko];
+        tampilkanProduk();
+      }
+
+      // Hapus produk
+      function hapusProduk(id) {
+        produkToko = produkToko.filter((p) => p.id !== id);
+        hasilCari = [...produkToko];
+        tampilkanProduk();
+      }
+
+      // Edit produk
+      function editProduk(id) {
+        let produk = produkToko.find((p) => p.id === id);
+        if (produk) {
+          document.getElementById("produkId").value = produk.id;
+          document.getElementById("nama").value = produk.nama;
+          document.getElementById("harga").value = produk.harga;
+          document.getElementById("stok").value = produk.stok;
+
+          document.getElementById("formTitle").innerText = "Edit Produk";
+          document.getElementById("submitBtn").innerText = "Simpan Perubahan";
+          document.getElementById("submitBtn").setAttribute("onclick", "handleSimpanProduk()");
+        }
+      }
+
+      // Simpan hasil edit
+      function handleSimpanProduk() {
+        let id = parseInt(document.getElementById("produkId").value);
+        let nama = document.getElementById("nama").value.trim();
+        let harga = parseInt(document.getElementById("harga").value);
+        let stok = parseInt(document.getElementById("stok").value);
+
+        if (!nama || isNaN(harga) || isNaN(stok)) {
+          alert("Harap isi semua data produk dengan benar!");
+          return;
+        }
+
+        let produk = produkToko.find((p) => p.id === id);
+        if (produk) {
+          produk.nama = nama;
+          produk.harga = harga;
+          produk.stok = stok;
+        }
+
+        hasilCari = [...produkToko];
+        resetForm();
+        tampilkanProduk();
+      }
+
+      // Handle tambah produk via form
+      function handleTambahProduk() {
+        let nama = document.getElementById("nama").value.trim();
+        let harga = parseInt(document.getElementById("harga").value);
+        let stok = parseInt(document.getElementById("stok").value);
+
+        if (!nama || isNaN(harga) || isNaN(stok)) {
+          alert("Harap isi semua data produk dengan benar!");
+          return;
+        }
+
+        tambahProduk(nama, harga, stok);
+        resetForm();
+      }
+
+      // Reset form
+      function resetForm() {
+        document.getElementById("produkId").value = "";
+        document.getElementById("nama").value = "";
+        document.getElementById("harga").value = "";
+        document.getElementById("stok").value = "";
+
+        document.getElementById("formTitle").innerText = "Tambah Produk Baru";
+        document.getElementById("submitBtn").innerText = "Tambah Produk";
+        document.getElementById("submitBtn").setAttribute("onclick", "handleTambahProduk()");
+      }
+
+      // Cari produk
+      function cariProduk() {
+        let keyword = document.getElementById("search").value.toLowerCase();
+        hasilCari = produkToko.filter((p) => p.nama.toLowerCase().includes(keyword));
+        tampilkanProduk(hasilCari);
+      }
+
+      // Sortir produk
+      function sortProduk() {
+        let pilihan = document.getElementById("sortBy").value;
+        if (pilihan === "hargaAsc") {
+          hasilCari.sort((a, b) => a.harga - b.harga);
+        } else if (pilihan === "hargaDesc") {
+          hasilCari.sort((a, b) => b.harga - a.harga);
+        } else if (pilihan === "stokAsc") {
+          hasilCari.sort((a, b) => a.stok - b.stok);
+        } else if (pilihan === "stokDesc") {
+          hasilCari.sort((a, b) => b.stok - a.stok);
+        }
+        tampilkanProduk(hasilCari);
+      }
+
+      // Tampilkan awal
+      tampilkanProduk();
+    </script>
+  </body>
+</html>
